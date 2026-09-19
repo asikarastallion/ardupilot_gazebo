@@ -1206,6 +1206,13 @@ void gz::sim::systems::ArduPilotPlugin::PreUpdate(
                 while (!this->ReceiveServoPacket() &&
                     this->dataPtr->arduPilotOnline)
                 {
+                    // Before the first IMU sample there is no state to resend.
+                    // Let the simulation advance so sensor callbacks can run.
+                    if (this->dataPtr->json_str.empty())
+                    {
+                        break;
+                    }
+
                     // SIGNINT should interrupt this loop.
                     if (this->dataPtr->signal != 0)
                     {
@@ -2025,6 +2032,11 @@ void gz::sim::systems::ArduPilotPlugin::CreateStateJSON(
 /////////////////////////////////////////////////
 void gz::sim::systems::ArduPilotPlugin::SendState() const
 {
+    if (this->dataPtr->json_str.empty())
+    {
+        return;
+    }
+
 #if DEBUG_JSON_IO
     auto bytes_sent =
 #endif
